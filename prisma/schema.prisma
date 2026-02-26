@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model DatabaseConnection {
+  id               String    @id @default(cuid())
+  name             String
+  engine           String    // e.g., 'sqlite', 'postgres', 'mysql'
+  connectionUrl    String    // The actual connection string
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  datasets         Dataset[]
+}
+
+model Dataset {
+  id               String             @id @default(cuid())
+  name             String
+  databaseId       String
+  database         DatabaseConnection @relation(fields: [databaseId], references: [id])
+  tableName        String?            // If it's a direct table
+  sql              String?            // Custom SQL query if it's a virtual dataset
+  columns          String?            // JSON string of columns and types
+  metrics          String?            // JSON string of defined metrics
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  charts           Chart[]
+}
+
+model Chart {
+  id               String     @id @default(cuid())
+  name             String
+  description      String?
+  datasetId        String
+  dataset          Dataset    @relation(fields: [datasetId], references: [id])
+  vizType          String     // e.g., 'table', 'bar', 'line', 'pie'
+  params           String     // JSON string of chart configuration (group by, metrics, filters)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  dashboardCharts  DashboardChart[]
+}
+
+model Dashboard {
+  id               String           @id @default(cuid())
+  name             String
+  description      String?
+  layout           String           // JSON string of grid layout configuration
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  dashboardCharts  DashboardChart[]
+}
+
+// Join table for many-to-many relationship between Dashboard and Chart (with positional info)
+model DashboardChart {
+  id               String     @id @default(cuid())
+  dashboardId      String
+  dashboard        Dashboard  @relation(fields: [dashboardId], references: [id], onDelete: Cascade)
+  chartId          String
+  chart            Chart      @relation(fields: [chartId], references: [id], onDelete: Cascade)
+  position         String     // JSON string representing x, y, w, h in the grid layout
+  createdAt        DateTime   @default(now())
+
+  @@unique([dashboardId, chartId])
+}
